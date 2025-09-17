@@ -1,0 +1,1812 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kanji လေ့လာကြမယ်</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Padauk:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Padauk', sans-serif;
+        }
+        .kanji-character {
+            font-size: 3rem; /* Larger font size for Kanji */
+        }
+        /* For modal animation */
+        .modal-hidden {
+            display: none;
+        }
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(0, 0, 0, 0.5);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 50;
+        }
+        .modal-content {
+            max-width: 500px;
+            width: 90%;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+        #modal-stroke-order {
+            filter: invert(0.2); /* Make SVG visible on light background */
+        }
+    </style>
+</head>
+<body class="bg-gray-100 text-gray-800">
+
+    <div class="container mx-auto p-4 sm:p-6 lg:p-8">
+        <header class="text-center mb-8">
+            <h1 class="text-3xl sm:text-4xl font-bold text-teal-700">Kanji လေ့လာကြမယ် (N4)</h1>
+            <p class="text-gray-600 mt-2">လေ့လာလိုသော ခန်ဂျီကို နှိပ်ပါ။</p>
+        </header>
+
+        <!-- Kanji Grid Display -->
+        <main id="kanji-grid" class="grid grid-cols-4 sm:grid-cols-5 md:grid-cols-8 lg:grid-cols-10 gap-3 sm:gap-4">
+            <!-- Kanji characters will be inserted here by JavaScript -->
+        </main>
+    </div>
+
+    <!-- Kanji Detail Modal -->
+    <div id="kanji-modal" class="modal-hidden">
+        <div class="modal-overlay" id="modal-overlay">
+            <div class="modal-content bg-white rounded-lg shadow-2xl p-6 relative">
+                <!-- Close Button -->
+                <button id="close-modal-btn" class="absolute top-4 right-4 text-gray-500 hover:text-gray-800 text-2xl">&times;</button>
+                
+                <div id="modal-body" class="text-center">
+                    <!-- Kanji Character -->
+                    <h2 id="modal-kanji" class="kanji-character font-bold mb-4"></h2>
+                    
+                    <!-- Stroke Order -->
+                    <div class="mb-4">
+                        <h3 class="font-bold text-lg text-teal-600 mb-2">ဆွဲချက် (Stroke Order)</h3>
+                        <div class="bg-gray-200 rounded-md flex justify-center items-center p-2 min-h-[120px] max-h-48">
+                            <img id="modal-stroke-order" src="" alt="Kanji stroke order" class="max-w-full h-auto rounded">
+                        </div>
+                    </div>
+                    
+                    <!-- Meanings -->
+                    <div class="text-left space-y-4">
+                        <div>
+                            <h3 class="font-bold text-lg text-teal-600 mb-2 border-b-2 border-teal-200 pb-1">ဂျပန်ဖော်ပြချက် (Readings & Meaning)</h3>
+                            <p id="modal-jp-reading" class="text-gray-700"></p>
+                            <p id="modal-jp-meaning" class="text-gray-700 mt-1"></p>
+                        </div>
+                        <div>
+                            <h3 class="font-bold text-lg text-teal-600 mb-2 border-b-2 border-teal-200 pb-1">မြန်မာဘာသာပြန်</h3>
+                            <p id="modal-my-meaning" class="text-gray-700"></p>
+                        </div>
+                    </div>
+
+                    <!-- Action Button -->
+                    <div class="mt-8">
+                        <button id="done-btn" class="w-full bg-teal-600 text-white font-bold py-3 px-4 rounded-lg hover:bg-teal-700 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:ring-opacity-50 transition-colors duration-300">
+                            လေ့လာပြီးပါပြီ
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const kanjiGrid = document.getElementById('kanji-grid');
+            const modal = document.getElementById('kanji-modal');
+            const modalOverlay = document.getElementById('modal-overlay');
+            const closeModalBtn = document.getElementById('close-modal-btn');
+            const doneBtn = document.getElementById('done-btn');
+            
+            // Modal elements
+            const modalKanji = document.getElementById('modal-kanji');
+            const modalStrokeOrder = document.getElementById('modal-stroke-order');
+            const modalJpReading = document.getElementById('modal-jp-reading');
+            const modalJpMeaning = document.getElementById('modal-jp-meaning');
+            const modalMyMeaning = document.getElementById('modal-my-meaning');
+
+            let currentKanji = null;
+            let doneKanjiList = [];
+
+            // Sample N4 Kanji Data
+           const kanjiData =  [
+    {
+        "id": 1,
+        "char": "会",
+        "on": "カイ",
+        "kun": "あ.う",
+        "jp_meaning": "あう、あつまり",
+        "my_meaning": "တွေ့ဆုံသည်၊ အစည်းအဝေး"
+    },
+    {
+        "id": 2,
+        "char": "同",
+        "on": "ドウ",
+        "kun": "おな.じ",
+        "jp_meaning": "おなじ",
+        "my_meaning": "တူညီသော"
+    },
+    {
+        "id": 3,
+        "char": "事",
+        "on": "ジ",
+        "kun": "こと",
+        "jp_meaning": "ものごと、しごと",
+        "my_meaning": "ကိစ္စ၊ အလုပ်"
+    },
+    {
+        "id": 4,
+        "char": "自",
+        "on": "ジ、シ",
+        "kun": "みずか.ら",
+        "jp_meaning": "じぶん",
+        "my_meaning": "မိမိကိုယ်တိုင်"
+    },
+    {
+        "id": 5,
+        "char": "社",
+        "on": "シャ",
+        "kun": "やしろ",
+        "jp_meaning": "かいしゃ、しゃかい",
+        "my_meaning": "ကုမ္ပဏီ၊ လူ့အဖွဲ့အစည်း"
+    },
+    {
+        "id": 6,
+        "char": "発",
+        "on": "ハツ、ホツ",
+        "kun": "た.つ",
+        "jp_meaning": "しゅっぱつ、はっぴょう",
+        "my_meaning": "ထွက်ခွာခြင်း၊ ကြေညာခြင်း"
+    },
+    {
+        "id": 7,
+        "char": "者",
+        "on": "シャ",
+        "kun": "もの",
+        "jp_meaning": "あるとくせいをもつひと",
+        "my_meaning": "လူပုဂ္ဂိုလ်"
+    },
+    {
+        "id": 8,
+        "char": "地",
+        "on": "チ、ジ",
+        "kun": "-",
+        "jp_meaning": "とち、ちきゅう",
+        "my_meaning": "မြေ၊ ကမ္ဘာ"
+    },
+    {
+        "id": 9,
+        "char": "員",
+        "on": "イン",
+        "kun": "-",
+        "jp_meaning": "めんばー",
+        "my_meaning": "အဖွဲ့ဝင်"
+    },
+    {
+        "id": 10,
+        "char": "店",
+        "on": "テン",
+        "kun": "みせ",
+        "jp_meaning": "しょうひんをうるばしょ",
+        "my_meaning": "ဆိုင်"
+    },
+    {
+        "id": 11,
+        "char": "兄",
+        "on": "ケイ、キョウ",
+        "kun": "あに",
+        "jp_meaning": "としうえのだんせいのきょうだい",
+        "my_meaning": "အစ်ကို"
+    },
+    {
+        "id": 12,
+        "char": "弟",
+        "on": "テイ、ダイ",
+        "kun": "おとうと",
+        "jp_meaning": "とししたのだんせいのきょうだい",
+        "my_meaning": "ညီ"
+    },
+    {
+        "id": 13,
+        "char": "姉",
+        "on": "シ",
+        "kun": "あね",
+        "jp_meaning": "としうえのじょせいのきょうだい",
+        "my_meaning": "အစ်မ"
+    },
+    {
+        "id": 14,
+        "char": "妹",
+        "on": "マイ",
+        "kun": "いもうと",
+        "jp_meaning": "とししたのじょせいのきょうだい",
+        "my_meaning": "ညီမ"
+    },
+    {
+        "id": 15,
+        "char": "漢",
+        "on": "カン",
+        "kun": "-",
+        "jp_meaning": "ちゅうごくのおうちょう、かんじ",
+        "my_meaning": "ဟန်တရုတ်၊ ခန်ဂျီ"
+    },
+    {
+        "id": 16,
+        "char": "字",
+        "on": "ジ",
+        "kun": "あざ",
+        "jp_meaning": "もじ",
+        "my_meaning": "စာလုံး"
+    },
+    {
+        "id": 17,
+        "char": "答",
+        "on": "トウ",
+        "kun": "こた.える",
+        "jp_meaning": "へんじをする",
+        "my_meaning": "အဖြေ၊ ပြန်ဖြေသည်"
+    },
+    {
+        "id": 18,
+        "char": "終",
+        "on": "シュウ",
+        "kun": "お.わる",
+        "jp_meaning": "おわる",
+        "my_meaning": "အဆုံးသတ်သည်"
+    },
+    {
+        "id": 19,
+        "char": "動",
+        "on": "ドウ",
+        "kun": "うご.く",
+        "jp_meaning": "うごく",
+        "my_meaning": "လှုပ်ရှားသည်"
+    },
+    {
+        "id": 20,
+        "char": "教",
+        "on": "キョウ",
+        "kun": "おし.える",
+        "jp_meaning": "ちしきやぎじゅつをつたえる",
+        "my_meaning": "သင်ကြားသည်"
+    },
+    {
+        "id": 21,
+        "char": "仕",
+        "on": "シ",
+        "kun": "つか.える",
+        "jp_meaning": "しごと",
+        "my_meaning": "အလုပ်၊ အမှုထမ်းသည်"
+    },
+    {
+        "id": 22,
+        "char": "帰",
+        "on": "キ",
+        "kun": "かえ.る",
+        "jp_meaning": "もとのばしょにもどる",
+        "my_meaning": "ပြန်သည်"
+    },
+    {
+        "id": 23,
+        "char": "服",
+        "on": "フク",
+        "kun": "-",
+        "jp_meaning": "いふく",
+        "my_meaning": "အဝတ်အစား"
+    },
+    {
+        "id": 24,
+        "char": "着",
+        "on": "チャク",
+        "kun": "き.る、つ.く",
+        "jp_meaning": "いふくをみにつける、とうちゃくする",
+        "my_meaning": "ဝတ်ဆင်သည်၊ ရောက်ရှိသည်"
+    },
+    {
+        "id": 25,
+        "char": "品",
+        "on": "ヒン",
+        "kun": "しな",
+        "jp_meaning": "しょうひん",
+        "my_meaning": "ကုန်ပစ္စည်း"
+    },
+    {
+        "id": 26,
+        "char": "犬",
+        "on": "ケン",
+        "kun": "いぬ",
+        "jp_meaning": "どうぶつのいぬ",
+        "my_meaning": "ခွေး"
+    },
+    {
+        "id": 27,
+        "char": "鳥",
+        "on": "チョウ",
+        "kun": "とり",
+        "jp_meaning": "そらをとぶどうぶつ",
+        "my_meaning": "ငှက်"
+    },
+    {
+        "id": 28,
+        "char": "飯",
+        "on": "ハン",
+        "kun": "めし",
+        "jp_meaning": "たいたこめ、しょくじ",
+        "my_meaning": "ထမင်း၊ အစားအစာ"
+    },
+    {
+        "id": 29,
+        "char": "茶",
+        "on": "チャ、サ",
+        "kun": "-",
+        "jp_meaning": "おちゃ",
+        "my_meaning": "လက်ဖက်ရည်"
+    },
+    {
+        "id": 30,
+        "char": "旅",
+        "on": "リョ",
+        "kun": "たび",
+        "jp_meaning": "りょこう",
+        "my_meaning": "ခရီးသွားခြင်း"
+    },
+    {
+        "id": 31,
+        "char": "運",
+        "on": "ウン",
+        "kun": "はこ.ぶ",
+        "jp_meaning": "ものをはこぶ、うんめい",
+        "my_meaning": "သယ်ဆောင်သည်၊ ကံ"
+    },
+    {
+        "id": 32,
+        "char": "転",
+        "on": "テン",
+        "kun": "ころ.がる",
+        "jp_meaning": "かいてんする、ばしょをうつす",
+        "my_meaning": "လှည့်သည်၊ နေရာပြောင်းသည်"
+    },
+    {
+        "id": 33,
+        "char": "建",
+        "on": "ケン",
+        "kun": "た.てる",
+        "jp_meaning": "たてものをたてる",
+        "my_meaning": "တည်ဆောက်သည်"
+    },
+    {
+        "id": 34,
+        "char": "院",
+        "on": "イン",
+        "kun": "-",
+        "jp_meaning": "びょういん、だいがくいん",
+        "my_meaning": "ဆေးရုံ၊ ဘွဲ့လွန်ကျောင်း"
+    },
+    {
+        "id": 35,
+        "char": "強",
+        "on": "キョウ",
+        "kun": "つよ.い",
+        "jp_meaning": "ちからがおおきい",
+        "my_meaning": "အားကြီးသော"
+    },
+    {
+        "id": 36,
+        "char": "研",
+        "on": "ケン",
+        "kun": "と.ぐ",
+        "jp_meaning": "けんきゅうする",
+        "my_meaning": "သုတေသနပြုသည်"
+    },
+    {
+        "id": 37,
+        "char": "究",
+        "on": "キュウ",
+        "kun": "きわ.める",
+        "jp_meaning": "ものごとをふかくしらべる",
+        "my_meaning": "စူးစမ်းလေ့လာသည်"
+    },
+    {
+        "id": 38,
+        "char": "歩",
+        "on": "ホ",
+        "kun": "ある.く",
+        "jp_meaning": "あしですすむ",
+        "my_meaning": "လမ်းလျှောက်သည်"
+    },
+    {
+        "id": 39,
+        "char": "待",
+        "on": "タイ",
+        "kun": "ま.つ",
+        "jp_meaning": "くるのをのぞんでじかんをすごす",
+        "my_meaning": "စောင့်သည်"
+    },
+    {
+        "id": 40,
+        "char": "貸",
+        "on": "タイ",
+        "kun": "か.す",
+        "jp_meaning": "ものをたにんにいちじてきにつかわせる",
+        "my_meaning": "ငှားသည်"
+    },
+    {
+        "id": 41,
+        "char": "借",
+        "on": "シャク",
+        "kun": "か.りる",
+        "jp_meaning": "ものをたにんからいちじてきにつかわせてもらう",
+        "my_meaning": "ငှားရမ်းသည်"
+    },
+    {
+        "id": 42,
+        "char": "代",
+        "on": "ダイ",
+        "kun": "か.わる",
+        "jp_meaning": "かわり、じだい",
+        "my_meaning": "အစားထိုး၊ ခေတ်"
+    },
+    {
+        "id": 43,
+        "char": "題",
+        "on": "ダイ",
+        "kun": "-",
+        "jp_meaning": "もんだい、しゅくだい",
+        "my_meaning": "ခေါင်းစဉ်၊ ပြဿနာ"
+    },
+    {
+        "id": 44,
+        "char": "質",
+        "on": "シツ",
+        "kun": "-",
+        "jp_meaning": "しつもん、ひんしつ",
+        "my_meaning": "မေးခွန်း၊ အရည်အသွေး"
+    },
+    {
+        "id": 45,
+        "char": "問",
+        "on": "モン",
+        "kun": "と.う",
+        "jp_meaning": "しつもんする",
+        "my_meaning": "မေးမြန်းသည်"
+    },
+    {
+        "id": 46,
+        "char": "試",
+        "on": "シ",
+        "kun": "こころ.みる",
+        "jp_meaning": "ためす、しけん",
+        "my_meaning": "စမ်းသပ်သည်၊ စာမေးပွဲ"
+    },
+    {
+        "id": 47,
+        "char": "験",
+        "on": "ケン",
+        "kun": "-",
+        "jp_meaning": "しけん、けいけん",
+        "my_meaning": "စမ်းသပ်မှု၊ အတွေ့အကြုံ"
+    },
+    {
+        "id": 48,
+        "char": "映",
+        "on": "エイ",
+        "kun": "うつ.る",
+        "jp_meaning": "えいが、うつす",
+        "my_meaning": "ရုပ်ရှင်၊ ရောင်ပြန်ဟပ်သည်"
+    },
+    {
+        "id": 49,
+        "char": "画",
+        "on": "ガ、カク",
+        "kun": "-",
+        "jp_meaning": "えいが、けいかく",
+        "my_meaning": "ရုပ်ရှင်၊ အစီအစဉ်"
+    },
+    {
+        "id": 50,
+        "char": "図",
+        "on": "ズ、ト",
+        "kun": "はか.る",
+        "jp_meaning": "ちず、としょかん",
+        "my_meaning": "မြေပုံ၊ စာကြည့်တိုက်"
+    },
+    {
+        "id": 51,
+        "char": "館",
+        "on": "カン",
+        "kun": "やかた",
+        "jp_meaning": "たてもの、ばしょ",
+        "my_meaning": "အဆောက်အဦး၊ ခန်းမ"
+    },
+    {
+        "id": 52,
+        "char": "親",
+        "on": "シン",
+        "kun": "おや、した.しい",
+        "jp_meaning": "ちちやはは、したしい",
+        "my_meaning": "မိဘ၊ ရင်းနှီးသော"
+    },
+    {
+        "id": 53,
+        "char": "切",
+        "on": "セツ",
+        "kun": "き.る",
+        "jp_meaning": "きる、たいせつ",
+        "my_meaning": "ဖြတ်သည်၊ အရေးကြီးသော"
+    },
+    {
+        "id": 54,
+        "char": "便",
+        "on": "ベン、ビン",
+        "kun": "たよ.り",
+        "jp_meaning": "べんり、てがみ",
+        "my_meaning": "အဆင်ပြေသော၊ စာ"
+    },
+    {
+        "id": 55,
+        "char": "利",
+        "on": "リ",
+        "kun": "き.く",
+        "jp_meaning": "べんり",
+        "my_meaning": "အကျိုးရှိသော၊ အဆင်ပြေသော"
+    },
+    {
+        "id": 56,
+        "char": "不",
+        "on": "フ、ブ",
+        "kun": "-",
+        "jp_meaning": "〜でない",
+        "my_meaning": "မ...သော (အငြင်း)"
+    },
+    {
+        "id": 57,
+        "char": "若",
+        "on": "ジャク",
+        "kun": "わか.い",
+        "jp_meaning": "としがすくない",
+        "my_meaning": "ငယ်ရွယ်သော"
+    },
+    {
+        "id": 58,
+        "char": "早",
+        "on": "ソウ",
+        "kun": "はや.い",
+        "jp_meaning": "じかんがはやい",
+        "my_meaning": "စောသော"
+    },
+    {
+        "id": 59,
+        "char": "忙",
+        "on": "ボウ",
+        "kun": "いそが.しい",
+        "jp_meaning": "することがおおくてひまがない",
+        "my_meaning": "အလုပ်များသော"
+    },
+    {
+        "id": 60,
+        "char": "病",
+        "on": "ビョウ",
+        "kun": "や.む",
+        "jp_meaning": "からだのちょうしがわるいこと",
+        "my_meaning": "ရောဂါ၊ ဖျားနာခြင်း"
+    },
+    {
+        "id": 61,
+        "char": "死",
+        "on": "シ",
+        "kun": "し.ぬ",
+        "jp_meaning": "いのちがなくなる",
+        "my_meaning": "သေဆုံးသည်"
+    },
+    {
+        "id": 62,
+        "char": "医",
+        "on": "イ",
+        "kun": "-",
+        "jp_meaning": "いしゃ",
+        "my_meaning": "ဆေးပညာ၊ ဆရာဝန်"
+    },
+    {
+        "id": 63,
+        "char": "意",
+        "on": "イ",
+        "kun": "-",
+        "jp_meaning": "いみ、いけん",
+        "my_meaning": "အဓိပ္ပာယ်၊ သဘောထား"
+    },
+    {
+        "id": 64,
+        "char": "味",
+        "on": "ミ",
+        "kun": "あじ",
+        "jp_meaning": "たべものなどのあじ、いみ",
+        "my_meaning": "အရသာ၊ အဓိပ္ပာယ်"
+    },
+    {
+        "id": 65,
+        "char": "注",
+        "on": "チュウ",
+        "kun": "そそ.ぐ",
+        "jp_meaning": "ちゅういする",
+        "my_meaning": "သတိပြုသည်၊ လောင်းထည့်သည်"
+    },
+    {
+        "id": 66,
+        "char": "夏",
+        "on": "カ",
+        "kun": "なつ",
+        "jp_meaning": "きせつのなつ",
+        "my_meaning": "နွေရာသီ"
+    },
+    {
+        "id": 67,
+        "char": "秋",
+        "on": "シュウ",
+        "kun": "あき",
+        "jp_meaning": "きせつのあき",
+        "my_meaning": "ဆောင်းဦးရာသီ"
+    },
+    {
+        "id": 68,
+        "char": "冬",
+        "on": "トウ",
+        "kun": "ふゆ",
+        "jp_meaning": "きせつのふゆ",
+        "my_meaning": "ဆောင်းရာသီ"
+    },
+    {
+        "id": 69,
+        "char": "春",
+        "on": "シュン",
+        "kun": "はる",
+        "jp_meaning": "きせつのはる",
+        "my_meaning": "နွေဦးရာသီ"
+    },
+    {
+        "id": 70,
+        "char": "集",
+        "on": "シュウ",
+        "kun": "あつ.まる",
+        "jp_meaning": "あつまる、あつめる",
+        "my_meaning": "စုဝေးသည်၊ စုဆောင်းသည်"
+    },
+    {
+        "id": 71,
+        "char": "研",
+        "on": "ケン",
+        "kun": "と.ぐ",
+        "jp_meaning": "けんきゅう",
+        "my_meaning": "သုတေသနပြုသည်၊ သွေးသည်"
+    },
+    {
+        "id": 72,
+        "char": "究",
+        "on": "キュウ",
+        "kun": "きわ.める",
+        "jp_meaning": "けんきゅう",
+        "my_meaning": "စူးစမ်းလေ့လာသည်"
+    },
+    {
+        "id": 73,
+        "char": "曜",
+        "on": "ヨウ",
+        "kun": "-",
+        "jp_meaning": "ようび",
+        "my_meaning": "နေ့ (ရက်သတ္တပတ်)"
+    },
+    {
+        "id": 74,
+        "char": "肉",
+        "on": "ニク",
+        "kun": "-",
+        "jp_meaning": "にく",
+        "my_meaning": "အသား"
+    },
+    {
+        "id": 75,
+        "char": "野",
+        "on": "ヤ",
+        "kun": "の",
+        "jp_meaning": "の、やさい",
+        "my_meaning": "လွင်ပြင်၊ ဟင်းသီးဟင်းရွက်"
+    },
+    {
+        "id": 76,
+        "char": "菜",
+        "on": "サイ",
+        "kun": "な",
+        "jp_meaning": "やさい",
+        "my_meaning": "ဟင်းသီးဟင်းရွက်"
+    },
+    {
+        "id": 77,
+        "char": "牛",
+        "on": "ギュウ",
+        "kun": "うし",
+        "jp_meaning": "うし",
+        "my_meaning": "နွား"
+    },
+    {
+        "id": 78,
+        "char": "魚",
+        "on": "ギョ",
+        "kun": "さかな",
+        "jp_meaning": "さかな",
+        "my_meaning": "ငါး"
+    },
+    {
+        "id": 79,
+        "char": "料",
+        "on": "リョウ",
+        "kun": "-",
+        "jp_meaning": "りょうり、ざいりょう",
+        "my_meaning": "ဟင်းလျာ၊ ကုန်ကြမ်း"
+    },
+    {
+        "id": 80,
+        "char": "理",
+        "on": "リ",
+        "kun": "-",
+        "jp_meaning": "りょうり、りゆう",
+        "my_meaning": "ဟင်းလျာ၊ အကြောင်းပြချက်"
+    },
+    {
+        "id": 81,
+        "char": "作",
+        "on": "サク",
+        "kun": "つく.る",
+        "jp_meaning": "つくる",
+        "my_meaning": "ပြုလုပ်သည်"
+    },
+    {
+        "id": 82,
+        "char": "米",
+        "on": "ベイ、マイ",
+        "kun": "こめ",
+        "jp_meaning": "こめ",
+        "my_meaning": "ဆန်"
+    },
+    {
+        "id": 83,
+        "char": "洗",
+        "on": "セン",
+        "kun": "あら.う",
+        "jp_meaning": "あらう",
+        "my_meaning": "ဆေးကြောသည်"
+    },
+    {
+        "id": 84,
+        "char": "濯",
+        "on": "タク",
+        "kun": "すす.ぐ",
+        "jp_meaning": "せんたく",
+        "my_meaning": "အဝတ်လျှော်သည်"
+    },
+    {
+        "id": 85,
+        "char": "海",
+        "on": "カイ",
+        "kun": "うみ",
+        "jp_meaning": "うみ",
+        "my_meaning": "ပင်လယ်"
+    },
+    {
+        "id": 86,
+        "char": "界",
+        "on": "カイ",
+        "kun": "-",
+        "jp_meaning": "せかい",
+        "my_meaning": "ကမ္ဘာ၊ နယ်ပယ်"
+    },
+    {
+        "id": 87,
+        "char": "進",
+        "on": "シン",
+        "kun": "すす.む",
+        "jp_meaning": "まえにすすむ",
+        "my_meaning": "ရှေ့သို့တိုးသည်"
+    },
+    {
+        "id": 88,
+        "char": "開",
+        "on": "カイ",
+        "kun": "ひら.く、あ.く",
+        "jp_meaning": "あける、ひらく",
+        "my_meaning": "ဖွင့်သည်"
+    },
+    {
+        "id": 89,
+        "char": "閉",
+        "on": "ヘイ",
+        "kun": "し.める、と.じる",
+        "jp_meaning": "しめる、とじる",
+        "my_meaning": "ပိတ်သည်"
+    },
+    {
+        "id": 90,
+        "char": "問",
+        "on": "モン",
+        "kun": "と.う",
+        "jp_meaning": "しつもん",
+        "my_meaning": "မေးခွန်း၊ မေးမြန်းသည်"
+    },
+    {
+        "id": 91,
+        "char": "題",
+        "on": "ダイ",
+        "kun": "-",
+        "jp_meaning": "もんだい",
+        "my_meaning": "ခေါင်းစဉ်၊ ပြဿနာ"
+    },
+    {
+        "id": 92,
+        "char": "味",
+        "on": "ミ",
+        "kun": "あじ",
+        "jp_meaning": "あじ、いみ",
+        "my_meaning": "အရသာ၊ အဓိပ္ပာယ်"
+    },
+    {
+        "id": 93,
+        "char": "声",
+        "on": "セイ",
+        "kun": "こえ",
+        "jp_meaning": "こえ",
+        "my_meaning": "အသံ (လူ/သတ္တဝါ)"
+    },
+    {
+        "id": 94,
+        "char": "風",
+        "on": "フウ",
+        "kun": "かぜ",
+        "jp_meaning": "かぜ",
+        "my_meaning": "လေ"
+    },
+    {
+        "id": 95,
+        "char": "雨",
+        "on": "ウ",
+        "kun": "あめ",
+        "jp_meaning": "あめ",
+        "my_meaning": "မိုး"
+    },
+    {
+        "id": 96,
+        "char": "雪",
+        "on": "セツ",
+        "kun": "ゆき",
+        "jp_meaning": "ゆき",
+        "my_meaning": "နှင်း"
+    },
+    {
+        "id": 97,
+        "char": "空",
+        "on": "クウ",
+        "kun": "そら、あ.く",
+        "jp_meaning": "そら、からっぽ",
+        "my_meaning": "ကောင်းကင်၊ လွတ်နေသော"
+    },
+    {
+        "id": 98,
+        "char": "色",
+        "on": "ショク、シキ",
+        "kun": "いろ",
+        "jp_meaning": "いろ",
+        "my_meaning": "အရောင်"
+    },
+    {
+        "id": 99,
+        "char": "赤",
+        "on": "セキ",
+        "kun": "あか",
+        "jp_meaning": "あかいろ",
+        "my_meaning": "အနီရောင်"
+    },
+    {
+        "id": 100,
+        "char": "青",
+        "on": "セイ",
+        "kun": "あお",
+        "jp_meaning": "あおいろ",
+        "my_meaning": "အပြာရောင်"
+    },
+    {
+        "id": 101,
+        "char": "黒",
+        "on": "コク",
+        "kun": "くろ",
+        "jp_meaning": "くろいろ",
+        "my_meaning": "အနက်ရောင်"
+    },
+    {
+        "id": 102,
+        "char": "白",
+        "on": "ハク",
+        "kun": "しろ",
+        "jp_meaning": "しろいろ",
+        "my_meaning": "အဖြူရောင်"
+    },
+    {
+        "id": 103,
+        "char": "光",
+        "on": "コウ",
+        "kun": "ひか.る",
+        "jp_meaning": "ひかり",
+        "my_meaning": "အလင်းရောင်"
+    },
+    {
+        "id": 104,
+        "char": "台",
+        "on": "ダイ、タイ",
+        "kun": "-",
+        "jp_meaning": "だいどころ、たいふう",
+        "my_meaning": "စင်၊ မီးဖိုချောင်၊ ထိုင်ဝမ်"
+    },
+    {
+        "id": 105,
+        "char": "広",
+        "on": "コウ",
+        "kun": "ひろ.い",
+        "jp_meaning": "ひろい",
+        "my_meaning": "ကျယ်သော"
+    },
+    {
+        "id": 106,
+        "char": "重",
+        "on": "ジュウ、チョウ",
+        "kun": "おも.い",
+        "jp_meaning": "おもい",
+        "my_meaning": "လေးသော"
+    },
+    {
+        "id": 107,
+        "char": "軽",
+        "on": "ケイ",
+        "kun": "かる.い",
+        "jp_meaning": "かるい",
+        "my_meaning": "ပေါ့သော"
+    },
+    {
+        "id": 108,
+        "char": "近",
+        "on": "キン",
+        "kun": "ちか.い",
+        "jp_meaning": "ちかい",
+        "my_meaning": "နီးသော"
+    },
+    {
+        "id": 109,
+        "char": "遠",
+        "on": "エン",
+        "kun": "とお.い",
+        "jp_meaning": "とおい",
+        "my_meaning": "ဝေးသော"
+    },
+    {
+        "id": 110,
+        "char": "悪",
+        "on": "アク",
+        "kun": "わる.い",
+        "jp_meaning": "わるい",
+        "my_meaning": "ဆိုးသော"
+    },
+    {
+        "id": 111,
+        "char": "頭",
+        "on": "トウ、ズ",
+        "kun": "あたま",
+        "jp_meaning": "あたま",
+        "my_meaning": "ခေါင်း"
+    },
+    {
+        "id": 112,
+        "char": "体",
+        "on": "タイ",
+        "kun": "からだ",
+        "jp_meaning": "からだ",
+        "my_meaning": "ခန္ဓာကိုယ်"
+    },
+    {
+        "id": 113,
+        "char": "薬",
+        "on": "ヤク",
+        "kun": "くすり",
+        "jp_meaning": "くすり",
+        "my_meaning": "ဆေး"
+    },
+    {
+        "id": 114,
+        "char": "銀",
+        "on": "ギン",
+        "kun": "-",
+        "jp_meaning": "ぎん、ぎんこう",
+        "my_meaning": "ငွေ (သတ္တု)၊ ဘဏ်"
+    },
+    {
+        "id": 115,
+        "char": "駅",
+        "on": "エキ",
+        "kun": "-",
+        "jp_meaning": "えき",
+        "my_meaning": "ဘူတာရုံ"
+    },
+    {
+        "id": 116,
+        "char": "道",
+        "on": "ドウ",
+        "kun": "みち",
+        "jp_meaning": "みち",
+        "my_meaning": "လမ်း"
+    },
+    {
+        "id": 117,
+        "char": "具",
+        "on": "グ",
+        "kun": "-",
+        "jp_meaning": "どうぐ",
+        "my_meaning": "ကိရိယာ"
+    },
+    {
+        "id": 118,
+        "char": "合",
+        "on": "ゴウ",
+        "kun": "あ.う",
+        "jp_meaning": "あう、しあい",
+        "my_meaning": "ကိုက်ညီသည်၊ ပွဲ"
+    },
+    {
+        "id": 119,
+        "char": "私",
+        "on": "シ",
+        "kun": "わたし",
+        "jp_meaning": "わたし",
+        "my_meaning": "ကျွန်တော်/ကျွန်မ"
+    },
+    {
+        "id": 120,
+        "char": "持",
+        "on": "ジ",
+        "kun": "も.つ",
+        "jp_meaning": "もつ",
+        "my_meaning": "ကိုင်ထားသည်၊ ပိုင်ဆိုင်သည်"
+    },
+    {
+        "id": 121,
+        "char": "特",
+        "on": "トク",
+        "kun": "-",
+        "jp_meaning": "とくべつ",
+        "my_meaning": "အထူး"
+    },
+    {
+        "id": 122,
+        "char": "林",
+        "on": "リン",
+        "kun": "はやし",
+        "jp_meaning": "はやし",
+        "my_meaning": "တောအုပ်ငယ်"
+    },
+    {
+        "id": 123,
+        "char": "森",
+        "on": "シン",
+        "kun": "もり",
+        "jp_meaning": "もり",
+        "my_meaning": "တောနက်"
+    },
+    {
+        "id": 124,
+        "char": "考",
+        "on": "コウ",
+        "kun": "かんが.える",
+        "jp_meaning": "かんがえる",
+        "my_meaning": "စဉ်းစားသည်"
+    },
+    {
+        "id": 125,
+        "char": "建",
+        "on": "ケン",
+        "kun": "た.てる",
+        "jp_meaning": "たてる",
+        "my_meaning": "တည်ဆောက်သည်"
+    },
+    {
+        "id": 126,
+        "char": "正",
+        "on": "セイ、ショウ",
+        "kun": "ただ.しい",
+        "jp_meaning": "ただしい",
+        "my_meaning": "မှန်ကန်သော"
+    },
+    {
+        "id": 127,
+        "char": "楽",
+        "on": "ガク、ラク",
+        "kun": "たの.しい",
+        "jp_meaning": "たのしい、おんがく",
+        "my_meaning": "ပျော်ရွှင်သော၊ ဂီတ"
+    },
+    {
+        "id": 128,
+        "char": "歌",
+        "on": "カ",
+        "kun": "うた",
+        "jp_meaning": "うた、うたう",
+        "my_meaning": "သီချင်း၊ သီဆိုသည်"
+    },
+    {
+        "id": 129,
+        "char": "止",
+        "on": "シ",
+        "kun": "と.まる",
+        "jp_meaning": "とまる、やめる",
+        "my_meaning": "ရပ်သည်၊ ရပ်တန့်သည်"
+    },
+    {
+        "id": 130,
+        "char": "歩",
+        "on": "ホ",
+        "kun": "ある.く",
+        "jp_meaning": "あるく",
+        "my_meaning": "လမ်းလျှောက်သည်"
+    },
+    {
+        "id": 131,
+        "char": "死",
+        "on": "シ",
+        "kun": "し.ぬ",
+        "jp_meaning": "しぬ",
+        "my_meaning": "သေဆုံးသည်"
+    },
+    {
+        "id": 132,
+        "char": "民",
+        "on": "ミン",
+        "kun": "たみ",
+        "jp_meaning": "こくみん",
+        "my_meaning": "ပြည်သူ"
+    },
+    {
+        "id": 133,
+        "char": "池",
+        "on": "チ",
+        "kun": "いけ",
+        "jp_meaning": "いけ",
+        "my_meaning": "ရေကန်"
+    },
+    {
+        "id": 134,
+        "char": "注",
+        "on": "チュウ",
+        "kun": "そそ.ぐ",
+        "jp_meaning": "ちゅうい",
+        "my_meaning": "သတိပြုသည်၊ လောင်းထည့်သည်"
+    },
+    {
+        "id": 135,
+        "char": "洋",
+        "on": "ヨウ",
+        "kun": "-",
+        "jp_meaning": "たいせいよう",
+        "my_meaning": "သမုဒ္ဒရာ၊ အနောက်တိုင်း"
+    },
+    {
+        "id": 136,
+        "char": "活",
+        "on": "カツ",
+        "kun": "-",
+        "jp_meaning": "せいかつ",
+        "my_meaning": "အသက်ရှင်လှုပ်ရှားမှု"
+    },
+    {
+        "id": 137,
+        "char": "点",
+        "on": "テン",
+        "kun": "-",
+        "jp_meaning": "てんすう",
+        "my_meaning": "အမှတ်၊ အစက်"
+    },
+    {
+        "id": 138,
+        "char": "牛",
+        "on": "ギュウ",
+        "kun": "うし",
+        "jp_meaning": "うし",
+        "my_meaning": "နွား"
+    },
+    {
+        "id": 139,
+        "char": "犬",
+        "on": "ケン",
+        "kun": "いぬ",
+        "jp_meaning": "いぬ",
+        "my_meaning": "ခွေး"
+    },
+    {
+        "id": 140,
+        "char": "物",
+        "on": "ブツ、モツ",
+        "kun": "もの",
+        "jp_meaning": "もの、どうぶつ",
+        "my_meaning": "အရာဝတ္ထု၊ တိရစ္ဆာန်"
+    },
+    {
+        "id": 141,
+        "char": "玉",
+        "on": "ギョク",
+        "kun": "たま",
+        "jp_meaning": "たま",
+        "my_meaning": "ကျောက်မျက်၊ ဘောလုံး"
+    },
+    {
+        "id": 142,
+        "char": "用",
+        "on": "ヨウ",
+        "kun": "もち.いる",
+        "jp_meaning": "つかう",
+        "my_meaning": "အသုံးပြုသည်"
+    },
+    {
+        "id": 143,
+        "char": "田",
+        "on": "デン",
+        "kun": "た",
+        "jp_meaning": "た",
+        "my_meaning": "လယ်ကွင်း"
+    },
+    {
+        "id": 144,
+        "char": "由",
+        "on": "ユ、ユウ",
+        "kun": "よし",
+        "jp_meaning": "りゆう",
+        "my_meaning": "အကြောင်းရင်း"
+    },
+    {
+        "id": 145,
+        "char": "申",
+        "on": "シン",
+        "kun": "もう.す",
+        "jp_meaning": "もうす",
+        "my_meaning": "ပြောဆိုသည် (နှိမ့်ချ)"
+    },
+    {
+        "id": 146,
+        "char": "界",
+        "on": "カイ",
+        "kun": "-",
+        "jp_meaning": "せかい",
+        "my_meaning": "ကမ္ဘာ၊ နယ်ပယ်"
+    },
+    {
+        "id": 147,
+        "char": "畑",
+        "on": "はた",
+        "kun": "はたけ",
+        "jp_meaning": "はたけ",
+        "my_meaning": "ယာခင်း"
+    },
+    {
+        "id": 148,
+        "char": "発",
+        "on": "ハツ",
+        "kun": "た.つ",
+        "jp_meaning": "しゅっぱつ",
+        "my_meaning": "ထွက်ခွာသည်"
+    },
+    {
+        "id": 149,
+        "char": "的",
+        "on": "テキ",
+        "kun": "まと",
+        "jp_meaning": "もくてき",
+        "my_meaning": "ပစ်မှတ်၊ ...ဆန်သော"
+    },
+    {
+        "id": 150,
+        "char": "皮",
+        "on": "ヒ",
+        "kun": "かわ",
+        "jp_meaning": "かわ",
+        "my_meaning": "အရေပြား၊ အခွံ"
+    },
+    {
+        "id": 151,
+        "char": "皿",
+        "on": "ベイ",
+        "kun": "さら",
+        "jp_meaning": "さら",
+        "my_meaning": "ပန်းကန်ပြား"
+    },
+    {
+        "id": 152,
+        "char": "相",
+        "on": "ソウ、ショウ",
+        "kun": "あい",
+        "jp_meaning": "そうだん",
+        "my_meaning": "အပြန်အလှန်၊ တိုင်ပင်သည်"
+    },
+    {
+        "id": 153,
+        "char": "真",
+        "on": "シン",
+        "kun": "ま",
+        "jp_meaning": "まこと、しゃしん",
+        "my_meaning": "အမှန်တရား၊ ဓာတ်ပုံ"
+    },
+    {
+        "id": 154,
+        "char": "着",
+        "on": "チャク",
+        "kun": "き.る、つ.く",
+        "jp_meaning": "きる、つく",
+        "my_meaning": "ဝတ်ဆင်သည်၊ ရောက်ရှိသည်"
+    },
+    {
+        "id": 155,
+        "char": "知",
+        "on": "チ",
+        "kun": "し.る",
+        "jp_meaning": "しる",
+        "my_meaning": "သိသည်"
+    },
+    {
+        "id": 156,
+        "char": "石",
+        "on": "セキ",
+        "kun": "いし",
+        "jp_meaning": "いし",
+        "my_meaning": "ကျောက်တုံး"
+    },
+    {
+        "id": 157,
+        "char": "神",
+        "on": "シン、ジン",
+        "kun": "かみ",
+        "jp_meaning": "かみさま",
+        "my_meaning": "ဘုရား၊ နတ်"
+    },
+    {
+        "id": 158,
+        "char": "福",
+        "on": "フク",
+        "kun": "-",
+        "jp_meaning": "しあわせ",
+        "my_meaning": "ကံကောင်းခြင်း၊ မင်္ဂလာ"
+    },
+    {
+        "id": 159,
+        "char": "科",
+        "on": "カ",
+        "kun": "-",
+        "jp_meaning": "かがく",
+        "my_meaning": "ဌာန၊ ဘာသာရပ်"
+    },
+    {
+        "id": 160,
+        "char": "秒",
+        "on": "ビョウ",
+        "kun": "-",
+        "jp_meaning": "びょう",
+        "my_meaning": "စက္ကန့်"
+    },
+    {
+        "id": 161,
+        "char": "究",
+        "on": "キュウ",
+        "kun": "きわ.める",
+        "jp_meaning": "けんきゅう",
+        "my_meaning": "စူးစမ်းလေ့လာသည်"
+    },
+    {
+        "id": 162,
+        "char": "章",
+        "on": "ショウ",
+        "kun": "-",
+        "jp_meaning": "ぶんしょう",
+        "my_meaning": "အခန်း (စာအုပ်)"
+    },
+    {
+        "id": 163,
+        "char": "童",
+        "on": "ドウ",
+        "kun": "わらべ",
+        "jp_meaning": "こども",
+        "my_meaning": "ကလေး"
+    },
+    {
+        "id": 164,
+        "char": "笛",
+        "on": "テキ",
+        "kun": "ふえ",
+        "jp_meaning": "ふえ",
+        "my_meaning": "ပုလွေ"
+    },
+    {
+        "id": 165,
+        "char": "第",
+        "on": "ダイ",
+        "kun": "-",
+        "jp_meaning": "じゅんばん",
+        "my_meaning": "အမှတ်စဉ်"
+    },
+    {
+        "id": 166,
+        "char": "箱",
+        "on": "ソウ",
+        "kun": "はこ",
+        "jp_meaning": "はこ",
+        "my_meaning": "သေတ္တာ"
+    },
+    {
+        "id": 167,
+        "char": "算",
+        "on": "サン",
+        "kun": "-",
+        "jp_meaning": "けいさん",
+        "my_meaning": "တွက်ချက်သည်"
+    },
+    {
+        "id": 168,
+        "char": "米",
+        "on": "ベイ、マイ",
+        "kun": "こめ",
+        "jp_meaning": "こめ",
+        "my_meaning": "ဆန်"
+    },
+    {
+        "id": 169,
+        "char": "級",
+        "on": "キュウ",
+        "kun": "-",
+        "jp_meaning": "クラス",
+        "my_meaning": "အဆင့်၊ အတန်း"
+    },
+    {
+        "id": 170,
+        "char": "紙",
+        "on": "シ",
+        "kun": "かみ",
+        "jp_meaning": "かみ",
+        "my_meaning": "စက္ကူ"
+    },
+    {
+        "id": 171,
+        "char": "細",
+        "on": "サイ",
+        "kun": "ほそ.い、こま.かい",
+        "jp_meaning": "ほそい、こまかい",
+        "my_meaning": "သေးသွယ်သော၊ အသေးစိတ်"
+    },
+    {
+        "id": 172,
+        "char": "組",
+        "on": "ソ",
+        "kun": "く.む",
+        "jp_meaning": "くみ、くみたてる",
+        "my_meaning": "အဖွဲ့၊ ဖွဲ့စည်းသည်"
+    },
+    {
+        "id": 173,
+        "char": "絵",
+        "on": "カイ、エ",
+        "kun": "-",
+        "jp_meaning": "え",
+        "my_meaning": "ပန်းချီ"
+    },
+    {
+        "id": 174,
+        "char": "線",
+        "on": "セン",
+        "kun": "-",
+        "jp_meaning": "せん",
+        "my_meaning": "မျဉ်း"
+    },
+    {
+        "id": 175,
+        "char": "羽",
+        "on": "ウ",
+        "kun": "はね",
+        "jp_meaning": "はね",
+        "my_meaning": "ငှက်မွှေး"
+    },
+    {
+        "id": 176,
+        "char": "雲",
+        "on": "ウン",
+        "kun": "くも",
+        "jp_meaning": "くも",
+        "my_meaning": "တိမ်"
+    },
+    {
+        "id": 177,
+        "char": "園",
+        "on": "エン",
+        "kun": "その",
+        "jp_meaning": "こうえん",
+        "my_meaning": "ဥယျာဉ်"
+    },
+    {
+        "id": 178,
+        "char": "声",
+        "on": "セイ",
+        "kun": "こえ",
+        "jp_meaning": "こえ",
+        "my_meaning": "အသံ (လူ/သတ္တဝါ)"
+    },
+    {
+        "id": 179,
+        "char": "売",
+        "on": "バイ",
+        "kun": "う.る",
+        "jp_meaning": "うる",
+        "my_meaning": "ရောင်းသည်"
+    },
+    {
+        "id": 180,
+        "char": "読",
+        "on": "ドク",
+        "kun": "よ.む",
+        "jp_meaning": "よむ",
+        "my_meaning": "ဖတ်သည်"
+    },
+    {
+        "id": 181,
+        "char": "買",
+        "on": "バイ",
+        "kun": "か.う",
+        "jp_meaning": "かう",
+        "my_meaning": "ဝယ်သည်"
+    },
+    {
+        "id": 182,
+        "char": "質",
+        "on": "シツ",
+        "kun": "-",
+        "jp_meaning": "しつもん",
+        "my_meaning": "မေးခွန်း၊ အရည်အသွေး"
+    },
+    {
+        "id": 183,
+        "char": "走",
+        "on": "ソウ",
+        "kun": "はし.る",
+        "jp_meaning": "はしる",
+        "my_meaning": "ပြေးသည်"
+    },
+    {
+        "id": 184,
+        "char": "起",
+        "on": "キ",
+        "kun": "お.きる",
+        "jp_meaning": "おきる",
+        "my_meaning": "အိပ်ရာထသည်"
+    },
+    {
+        "id": 185,
+        "char": "足",
+        "on": "ソク",
+        "kun": "あし、た.りる",
+        "jp_meaning": "あし、たりる",
+        "my_meaning": "ခြေထောက်၊ လုံလောက်သည်"
+    },
+    {
+        "id": 186,
+        "char": "身",
+        "on": "シン",
+        "kun": "み",
+        "jp_meaning": "からだ",
+        "my_meaning": "ကိုယ်ခန္ဓာ"
+    },
+    {
+        "id": 187,
+        "char": "車",
+        "on": "シャ",
+        "kun": "くるま",
+        "jp_meaning": "くるま",
+        "my_meaning": "ကား"
+    },
+    {
+        "id": 188,
+        "char": "通",
+        "on": "ツウ",
+        "kun": "とお.る",
+        "jp_meaning": "とおる",
+        "my_meaning": "ဖြတ်သန်းသွားသည်"
+    },
+    {
+        "id": 189,
+        "char": "配",
+        "on": "ハイ",
+        "kun": "くば.る",
+        "jp_meaning": "くばる、しんぱい",
+        "my_meaning": "ဝေငှသည်၊ စိုးရိမ်သည်"
+    },
+    {
+        "id": 190,
+        "char": "医",
+        "on": "イ",
+        "kun": "-",
+        "jp_meaning": "いしゃ",
+        "my_meaning": "ဆေးပညာ"
+    },
+    {
+        "id": 191,
+        "char": "酒",
+        "on": "シュ",
+        "kun": "さけ",
+        "jp_meaning": "さけ",
+        "my_meaning": "အရက်"
+    },
+    {
+        "id": 192,
+        "char": "野",
+        "on": "ヤ",
+        "kun": "の",
+        "jp_meaning": "やさい",
+        "my_meaning": "လွင်ပြင်၊ ဟင်းသီးဟင်းရွက်"
+    },
+    {
+        "id": 193,
+        "char": "鉄",
+        "on": "テツ",
+        "kun": "-",
+        "jp_meaning": "てつ",
+        "my_meaning": "သံ"
+    },
+    {
+        "id": 194,
+        "char": "銀",
+        "on": "ギン",
+        "kun": "-",
+        "jp_meaning": "ぎんこう",
+        "my_meaning": "ငွေ (သတ္တု)၊ ဘဏ်"
+    },
+    {
+        "id": 195,
+        "char": "開",
+        "on": "カイ",
+        "kun": "あ.ける",
+        "jp_meaning": "あける",
+        "my_meaning": "ဖွင့်သည်"
+    },
+    {
+        "id": 196,
+        "char": "門",
+        "on": "モン",
+        "kun": "かど",
+        "jp_meaning": "もん",
+        "my_meaning": "တံခါးမကြီး"
+    },
+    {
+        "id": 197,
+        "char": "集",
+        "on": "シュウ",
+        "kun": "あつ.める",
+        "jp_meaning": "あつめる",
+        "my_meaning": "စုဆောင်းသည်"
+    },
+    {
+        "id": 198,
+        "char": "電",
+        "on": "デン",
+        "kun": "-",
+        "jp_meaning": "でんき",
+        "my_meaning": "လျှပ်စစ်"
+    },
+    {
+        "id": 199,
+        "char": "非",
+        "on": "ヒ",
+        "kun": "-",
+        "jp_meaning": "ひじょうぐち",
+        "my_meaning": "မဟုတ်သော၊ အရေးပေါ်"
+    },
+    {
+        "id": 200,
+        "char": "面",
+        "on": "メン",
+        "kun": "おもて、つら",
+        "jp_meaning": "おもて、つら",
+        "my_meaning": "မျက်နှာ၊ မျက်စိ"
+    }];
+     // Function to load done status from localStorage
+            function loadDoneStatus() {
+                const savedData = localStorage.getItem('doneKanjiList');
+                if (savedData) {
+                    doneKanjiList = JSON.parse(savedData);
+                }
+            }
+
+            // Function to save done status to localStorage
+            function saveDoneStatus() {
+                localStorage.setItem('doneKanjiList', JSON.stringify(doneKanjiList));
+            }
+
+            // Function to render the Kanji grid
+            function renderGrid() {
+                kanjiGrid.innerHTML = ''; // Clear existing grid
+                kanjiData.forEach(kanji => {
+                    const isDone = doneKanjiList.includes(kanji.char);
+                    const kanjiElement = document.createElement('div');
+                    kanjiElement.dataset.kanji = kanji.char;
+                    kanjiElement.className = `kanji-character flex items-center justify-center h-20 sm:h-24 font-bold rounded-lg cursor-pointer transition-all duration-300 shadow-md hover:shadow-lg hover:scale-105 ${isDone ? 'bg-teal-200 text-teal-800' : 'bg-white'}`;
+                    kanjiElement.textContent = kanji.char;
+                    kanjiElement.addEventListener('click', () => openModal(kanji));
+                    kanjiGrid.appendChild(kanjiElement);
+                });
+            }
+            
+            // Function to open and populate the modal
+            function openModal(kanji) {
+                currentKanji = kanji;
+                modalKanji.textContent = kanji.char;
+
+                // --- START: MODIFIED STROKE ORDER LOGIC ---
+                // Convert Kanji character to its Unicode hex code
+                const hexCode = kanji.char.charCodeAt(0).toString(16).padStart(5, '0');
+                
+                // Use KanjiVG project for reliable stroke order SVGs
+                modalStrokeOrder.src = `https://raw.githubusercontent.com/KanjiVG/kanjivg/master/kanji/${hexCode}.svg`;
+                // --- END: MODIFIED STROKE ORDER LOGIC ---
+
+                modalStrokeOrder.onerror = () => { 
+                    modalStrokeOrder.src = `https://placehold.co/150x150/e2e8f0/94a3b8?text=Image+Not+Found`;
+                    modalStrokeOrder.alt = 'Stroke order image not found';
+                };
+                
+                modalJpReading.innerHTML = `<strong>On'yomi:</strong> ${kanji.on} <br> <strong>Kun'yomi:</strong> ${kanji.kun}`;
+                modalJpMeaning.textContent = kanji.jp_meaning;
+                modalMyMeaning.textContent = kanji.my_meaning;
+                
+                modal.classList.remove('modal-hidden');
+            }
+
+            // Function to close the modal
+            function closeModal() {
+                modal.classList.add('modal-hidden');
+                currentKanji = null;
+            }
+
+            // Event listener for the "Done" button
+            doneBtn.addEventListener('click', () => {
+                if (currentKanji && !doneKanjiList.includes(currentKanji.char)) {
+                    doneKanjiList.push(currentKanji.char);
+                    saveDoneStatus();
+                    
+                    // Update the grid item's style
+                    const gridItem = kanjiGrid.querySelector(`[data-kanji="${currentKanji.char}"]`);
+                    if (gridItem) {
+                        gridItem.classList.remove('bg-white');
+                        gridItem.classList.add('bg-teal-200', 'text-teal-800');
+                    }
+                }
+                closeModal();
+            });
+
+            // Event listeners to close the modal
+            closeModalBtn.addEventListener('click', closeModal);
+            modalOverlay.addEventListener('click', (e) => {
+                if (e.target === modalOverlay) {
+                    closeModal();
+                }
+            });
+
+            // Initial setup
+            loadDoneStatus();
+            renderGrid();
+        });
+    </script>
+</body>
+</html>
+
